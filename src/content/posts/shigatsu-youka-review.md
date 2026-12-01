@@ -16,17 +16,17 @@ lang: ""
 
 
 
-"Fifth great doujin miracle" is how this game is referred to in the Chinese community. Indeed, this game is a standout in the doujin scene, not only because of its enormous length that puts it among the longest visual novels ever created, but also because of how much care the author put into every single aspect of the game.
+"Fifth great doujin miracle" is how this game is referred to in the Chinese community. Indeed, this game is a standout in the doujin scene, not only because of its enormous length (100+ hours) that puts it among the longest visual novels ever created, but also because of how much care the author put into every single aspect of the game.
 
 A bit of context: Shigatsu Youka was released in 2016 and was made by a one-person circle founded by Satsuki, a developer who had prior experience working in the game industry back in the 2000s. The game was initially supposed to be a small hobby project made in the span of a couple of months, but as time went on, it turned into something much bigger and more meaningful than the author had initially planned.
 
-Cherry blossoms and gruesome murders. The contrast between the beauty and ugliness of living beings is impressive not only as a cool aesthetic, but also because of how it is used to enhance and mirror the narrative. 
+3 girls are investigating murders that started happening in their town a long time ago and happen only on 8th april, but slowly they realize that they aren't as disconnected from them as they thought they are... Cherry blossoms and gruesome murders. The contrast between the beauty and ugliness of living beings is impressive not only as a cool aesthetic, but also because of how it is used to enhance and mirror the narrative. 
 ::img{src="/files/editor/死月妖花-四月八日-_TaJYegwm9A.png" width="500" alt="" srcset="/generated/7c74adc63c32-480.webp 480w, /generated/7c74adc63c32-800.webp 800w, /generated/7c74adc63c32-1200.webp 1200w" sizes="(max-width: 768px) 100vw, 800px"}
 The reason I started by talking about the aesthetic is that it's one of the aspects that elevates this visual novel to kamige status. The use of colored text and sprites, the heavy use of both animation and CGs, the reference system, the flowchart and the scenario-based progression that serves more functions than just making the reading smooth — all these unusual intricacies form a very unique experience. Funnily enough, the author himself mentioned that he put more effort into the systems than into the actual script.
 
 
 
-The scenario itself is also good. I enjoyed most of my time with this game. What keeps it engaging for 100+ hours is the fact that many arcs feel like a completely different game, both visually and in terms of atmosphere. Some of the arcs are focused on the horror aspect, others are tragic, and then there are character-driven arcs that add a lot of depth to the characters, many of whom I found surprisingly likable even if I was initially put off by them.
+I enjoyed most of my time with this game. What keeps it engaging for 100+ hours is the fact that many arcs feel like a completely different game, both visually and in terms of atmosphere. Some of the arcs are focused on the horror aspect, others are tragic, and then there are character-driven arcs that add a lot of depth to the characters, many of whom I found surprisingly likable even if I was initially put off by them.
 
 Even though Shigatsu Youka is primarily a mystery-driven story, there are plenty of adorable character interactions and emotional bits. 
 
