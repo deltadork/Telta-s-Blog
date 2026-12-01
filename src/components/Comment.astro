@@ -1,19 +1,33 @@
-
 ---
 const apiBase = "https://telta-comments-api.87kruk.workers.dev";
 ---
 
-<section id="comments" class="card-base mt-8 p-5 md:p-7" data-comments-api={apiBase}>
-  <div class="flex items-center justify-between gap-3 mb-5">
-    <h2 class="text-xl md:text-2xl font-bold">Comments</h2>
-    <span id="comment-count" class="text-sm opacity-60">Loading…</span>
+<section
+  id="comments"
+  class="card-base mt-4 px-6 md:px-9 py-6 md:py-7 onload-animation"
+  data-comments-api={apiBase}
+>
+  <div class="cmt-header">
+    <div class="cmt-title-wrap">
+      <h2 class="cmt-title">Comments</h2>
+      <span id="comment-count" class="cmt-count-badge" aria-live="polite">…</span>
+    </div>
+
+    <div class="cmt-sort" role="group" aria-label="Sort comments">
+      <button type="button" class="cmt-sort-btn is-active" data-sort="newest" aria-pressed="true">
+        Newest
+      </button>
+      <button type="button" class="cmt-sort-btn" data-sort="oldest" aria-pressed="false">
+        Oldest
+      </button>
+    </div>
   </div>
 
-  <form id="comment-form" class="flex flex-col gap-3 mb-7">
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="inline-flex items-baseline gap-1">
-          Nickname <span class="text-red-500">*</span>
+  <form id="comment-form" class="cmt-composer">
+    <div class="cmt-field-grid">
+      <label class="cmt-field">
+        <span class="cmt-label">
+          Nickname <span class="cmt-req" aria-hidden="true">*</span>
         </span>
         <input
           name="nickname"
@@ -21,37 +35,40 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
           minlength="2"
           maxlength="40"
           autocomplete="nickname"
-          class="w-full rounded-xl border border-[var(--line-divider)] bg-transparent px-3 py-2"
-          placeholder="Your nickname"
+          class="cmt-input"
+          placeholder="Your name or handle"
         />
       </label>
 
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="inline-flex flex-wrap items-baseline gap-1">
-          Email <span class="opacity-50">(optional, not displayed)</span>
+      <label class="cmt-field">
+        <span class="cmt-label">
+          Email <span class="cmt-opt">(optional, kept private)</span>
         </span>
         <input
           name="email"
           type="email"
           maxlength="254"
           autocomplete="email"
-          class="w-full rounded-xl border border-[var(--line-divider)] bg-transparent px-3 py-2"
+          class="cmt-input"
           placeholder="you@example.com"
         />
       </label>
     </div>
 
-    <label class="flex flex-col gap-1 text-sm">
-      <span class="inline-flex items-baseline gap-1">
-        Comment <span class="text-red-500">*</span>
-      </span>
+    <label class="cmt-field">
+      <div class="cmt-label-row">
+        <span class="cmt-label">
+          Comment <span class="cmt-req" aria-hidden="true">*</span>
+        </span>
+        <span id="comment-char-count" class="cmt-char-count">0 / 5000</span>
+      </div>
       <textarea
         name="content"
         required
         maxlength="5000"
         rows="4"
-        class="w-full rounded-xl border border-[var(--line-divider)] bg-transparent px-3 py-2 resize-y"
-        placeholder="Write a comment…"
+        class="cmt-input cmt-textarea"
+        placeholder="Share your thoughts…"
       ></textarea>
     </label>
 
@@ -62,25 +79,641 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
       </label>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-xs opacity-60">
-        First-time comments require approval. Trusted commenters are published automatically.
+    <div class="cmt-composer-footer">
+      <p class="cmt-hint">
+        <svg class="cmt-hint-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd" />
+        </svg>
+        <span>First-time comments require approval. Trusted commenters publish immediately.</span>
       </p>
-      <button
-        type="submit"
-        class="btn-regular rounded-xl px-5 py-2 font-semibold"
-      >
-        Submit comment
+
+      <button type="submit" class="cmt-btn-primary">
+        <svg class="cmt-btn-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d="M3.105 2.288a.75.75 0 0 0-.826.95l1.414 4.926A1.5 1.5 0 0 0 5.135 9.25h6.115a.75.75 0 0 1 0 1.5H5.135a1.5 1.5 0 0 0-1.442 1.086l-1.414 4.926a.75.75 0 0 0 .826.95 28.897 28.897 0 0 0 15.293-7.155.75.75 0 0 0 0-1.114A28.897 28.897 0 0 0 3.105 2.288Z" />
+        </svg>
+        <span data-label>Post comment</span>
       </button>
     </div>
 
-    <p id="comment-message" class="text-sm" role="status" aria-live="polite"></p>
+    <div id="comment-message" class="cmt-status" role="status" aria-live="polite" hidden></div>
   </form>
 
-  <div id="comment-list" class="flex flex-col gap-4">
-    <p class="text-sm opacity-60">Loading comments…</p>
+  <div id="comment-list" class="cmt-list">
+    <div class="cmt-skeleton" aria-hidden="true">
+      <div class="cmt-skel-row">
+        <div class="cmt-skel-avatar"></div>
+        <div class="cmt-skel-lines">
+          <div class="cmt-skel-bar cmt-skel-short"></div>
+          <div class="cmt-skel-bar cmt-skel-long"></div>
+        </div>
+      </div>
+    </div>
+    <div class="cmt-skeleton" aria-hidden="true">
+      <div class="cmt-skel-row">
+        <div class="cmt-skel-avatar"></div>
+        <div class="cmt-skel-lines">
+          <div class="cmt-skel-bar cmt-skel-short"></div>
+          <div class="cmt-skel-bar cmt-skel-mid"></div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
+
+<style is:global>
+  #comments {
+    --cmt-text: rgba(0, 0, 0, 0.88);
+    --cmt-text-muted: rgba(0, 0, 0, 0.52);
+    --cmt-surface: rgba(0, 0, 0, 0.028);
+    --cmt-surface-hover: rgba(0, 0, 0, 0.045);
+    --cmt-input-bg: rgba(255, 255, 255, 0.85);
+    --cmt-border: var(--line-divider, rgba(0, 0, 0, 0.1));
+    --cmt-border-strong: rgba(0, 0, 0, 0.14);
+    --cmt-ring: color-mix(in oklch, var(--primary) 26%, transparent);
+    --cmt-accent-soft: color-mix(in oklch, var(--primary) 12%, transparent);
+    --cmt-ok-bg: rgba(16, 185, 129, 0.12);
+    --cmt-ok-fg: #047857;
+    --cmt-warn-bg: rgba(245, 158, 11, 0.14);
+    --cmt-warn-fg: #b45309;
+    --cmt-err-bg: rgba(239, 68, 68, 0.12);
+    --cmt-err-fg: #b91c1c;
+    color: var(--cmt-text);
+  }
+
+  :root.dark #comments {
+    --cmt-text: rgba(255, 255, 255, 0.9);
+    --cmt-text-muted: rgba(255, 255, 255, 0.5);
+    --cmt-surface: rgba(255, 255, 255, 0.035);
+    --cmt-surface-hover: rgba(255, 255, 255, 0.06);
+    --cmt-input-bg: rgba(0, 0, 0, 0.22);
+    --cmt-border: var(--line-divider, rgba(255, 255, 255, 0.1));
+    --cmt-border-strong: rgba(255, 255, 255, 0.16);
+    --cmt-accent-soft: color-mix(in oklch, var(--primary) 18%, transparent);
+    --cmt-ok-bg: rgba(16, 185, 129, 0.16);
+    --cmt-ok-fg: #6ee7b7;
+    --cmt-warn-bg: rgba(245, 158, 11, 0.18);
+    --cmt-warn-fg: #fcd34d;
+    --cmt-err-bg: rgba(239, 68, 68, 0.18);
+    --cmt-err-fg: #fca5a5;
+  }
+
+  /* Header */
+  #comments .cmt-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  #comments .cmt-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    position: relative;
+  }
+
+  #comments .cmt-title {
+    font-size: 1.375rem;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--cmt-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+  }
+
+  #comments .cmt-title::before {
+    content: "";
+    display: inline-block;
+    width: 0.25rem;
+    height: 1.25rem;
+    border-radius: 999px;
+    background: var(--primary);
+  }
+
+  #comments .cmt-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.65rem;
+    height: 1.5rem;
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: var(--cmt-accent-soft);
+    color: var(--primary);
+  }
+
+  #comments .cmt-sort {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem;
+    border-radius: 0.75rem;
+    background: var(--cmt-surface);
+    border: 1px solid var(--cmt-border);
+    gap: 0.15rem;
+  }
+
+  #comments .cmt-sort-btn {
+    border: 0;
+    background: transparent;
+    color: var(--cmt-text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.3rem 0.7rem;
+    border-radius: 0.55rem;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  #comments .cmt-sort-btn:hover {
+    color: var(--cmt-text);
+  }
+
+  #comments .cmt-sort-btn.is-active {
+    background: var(--card-bg);
+    color: var(--primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Composer */
+  #comments .cmt-composer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1.15rem;
+    border-radius: 1rem;
+    background: var(--cmt-surface);
+    border: 1px solid var(--cmt-border);
+    margin-bottom: 1.75rem;
+  }
+
+  #comments .cmt-field-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+
+  @media (min-width: 640px) {
+    #comments .cmt-field-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  #comments .cmt-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  #comments .cmt-label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  #comments .cmt-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--cmt-text);
+  }
+
+  #comments .cmt-req {
+    color: #ef4444;
+  }
+
+  #comments .cmt-opt,
+  #comments .cmt-char-count {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--cmt-text-muted);
+  }
+
+  #comments .cmt-input {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid var(--cmt-border-strong);
+    background: var(--cmt-input-bg);
+    color: var(--cmt-text);
+    padding: 0.6rem 0.85rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  }
+
+  #comments .cmt-input::placeholder {
+    color: var(--cmt-text-muted);
+  }
+
+  #comments .cmt-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--cmt-ring);
+  }
+
+  #comments .cmt-textarea {
+    resize: vertical;
+    min-height: 6.25rem;
+  }
+
+  #comments .cmt-composer-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.15rem;
+  }
+
+  #comments .cmt-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--cmt-text-muted);
+    margin: 0;
+  }
+
+  #comments .cmt-hint-icon {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex-shrink: 0;
+    opacity: 0.75;
+  }
+
+  /* Buttons */
+  #comments .cmt-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.55rem 1.15rem;
+    border-radius: 0.75rem;
+    border: 0;
+    background: var(--primary);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 8px color-mix(in oklch, var(--primary) 30%, transparent);
+    transition: filter 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+  }
+
+  #comments .cmt-btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  #comments .cmt-btn-primary:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  #comments .cmt-btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  #comments .cmt-btn-sm {
+    padding: 0.42rem 0.85rem;
+    font-size: 0.8125rem;
+    border-radius: 0.625rem;
+  }
+
+  #comments .cmt-btn-icon {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex-shrink: 0;
+  }
+
+  #comments .cmt-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.42rem 0.8rem;
+    border-radius: 0.625rem;
+    border: 1px solid var(--cmt-border);
+    background: transparent;
+    color: var(--cmt-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  #comments .cmt-btn-ghost:hover {
+    background: var(--cmt-surface-hover);
+    color: var(--cmt-text);
+  }
+
+  /* Status banner */
+  #comments .cmt-status {
+    padding: 0.6rem 0.85rem;
+    border-radius: 0.75rem;
+    font-size: 0.83rem;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  #comments .cmt-status[data-tone="info"] {
+    background: var(--cmt-accent-soft);
+    color: var(--primary);
+  }
+
+  #comments .cmt-status[data-tone="ok"] {
+    background: var(--cmt-ok-bg);
+    color: var(--cmt-ok-fg);
+  }
+
+  #comments .cmt-status[data-tone="warn"] {
+    background: var(--cmt-warn-bg);
+    color: var(--cmt-warn-fg);
+  }
+
+  #comments .cmt-status[data-tone="error"] {
+    background: var(--cmt-err-bg);
+    color: var(--cmt-err-fg);
+  }
+
+  /* Comment list & cards */
+  #comments .cmt-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  #comments .cmt-thread {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #comments .cmt-card {
+    display: flex;
+    gap: 0.85rem;
+    padding: 1rem 1.1rem;
+    border-radius: 1rem;
+    border: 1px solid var(--cmt-border);
+    background: transparent;
+    transition: border-color 0.16s ease, background 0.16s ease;
+  }
+
+  #comments .cmt-card:hover {
+    border-color: var(--cmt-border-strong);
+  }
+
+  #comments .cmt-card.is-reply {
+    padding: 0.85rem 1rem;
+    background: var(--cmt-surface);
+  }
+
+  #comments .cmt-card.is-pending {
+    border-style: dashed;
+    border-color: color-mix(in oklch, #f59e0b 45%, var(--cmt-border));
+  }
+
+  #comments .cmt-avatar {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    user-select: none;
+    background: var(--avatar-bg);
+    color: var(--avatar-fg);
+    border: 1px solid var(--avatar-border);
+  }
+
+  #comments .cmt-card.is-reply .cmt-avatar {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.78rem;
+  }
+
+  #comments .cmt-body-col {
+    flex: 1;
+    min-width: 0;
+  }
+
+  #comments .cmt-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.6rem;
+    margin-bottom: 0.4rem;
+  }
+
+  #comments .cmt-author {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--cmt-text);
+  }
+
+  #comments .cmt-time {
+    font-size: 0.75rem;
+    color: var(--cmt-text-muted);
+  }
+
+  #comments .cmt-pending-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: var(--cmt-warn-bg);
+    color: var(--cmt-warn-fg);
+  }
+
+  #comments .cmt-content {
+    margin: 0;
+    font-size: 0.925rem;
+    line-height: 1.65;
+    color: var(--cmt-text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  #comments .cmt-pending-note {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    color: var(--cmt-text-muted);
+  }
+
+  #comments .cmt-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+  }
+
+  #comments .cmt-reply-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    margin-left: -0.35rem;
+    border-radius: 0.55rem;
+    border: 0;
+    background: transparent;
+    color: var(--cmt-text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  #comments .cmt-reply-btn:hover {
+    background: var(--cmt-accent-soft);
+    color: var(--primary);
+  }
+
+  #comments .cmt-reply-btn svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  /* Replies thread rail */
+  #comments .comment-replies {
+    margin-top: 0.65rem;
+    margin-left: 1.15rem;
+    padding-left: 1rem;
+    border-left: 2px solid var(--cmt-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  @media (min-width: 640px) {
+    #comments .comment-replies {
+      margin-left: 1.5rem;
+      padding-left: 1.25rem;
+    }
+  }
+
+  /* Inline reply form */
+  #comments .reply-form {
+    margin-top: 0.8rem;
+    padding: 0.85rem;
+    border-radius: 0.85rem;
+    background: var(--cmt-surface);
+    border: 1px solid var(--cmt-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  #comments .reply-form .cmt-input {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  #comments .reply-form .cmt-textarea {
+    min-height: 4.5rem;
+  }
+
+  #comments .reply-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Empty state */
+  #comments .cmt-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.5rem;
+    padding: 2.25rem 1rem;
+    border-radius: 1rem;
+    border: 1px dashed var(--cmt-border-strong);
+    color: var(--cmt-text-muted);
+  }
+
+  #comments .cmt-empty-icon {
+    width: 2rem;
+    height: 2rem;
+    opacity: 0.55;
+  }
+
+  #comments .cmt-empty-title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--cmt-text);
+  }
+
+  #comments .cmt-empty-sub {
+    margin: 0;
+    font-size: 0.825rem;
+    color: var(--cmt-text-muted);
+  }
+
+  /* Loading skeletons */
+  #comments .cmt-skeleton {
+    padding: 1rem 1.1rem;
+    border-radius: 1rem;
+    border: 1px solid var(--cmt-border);
+  }
+
+  #comments .cmt-skel-row {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+  }
+
+  #comments .cmt-skel-avatar {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 999px;
+    background: var(--cmt-surface-hover);
+    animation: cmt-pulse 1.4s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
+  #comments .cmt-skel-lines {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding-top: 0.2rem;
+  }
+
+  #comments .cmt-skel-bar {
+    height: 0.75rem;
+    border-radius: 999px;
+    background: var(--cmt-surface-hover);
+    animation: cmt-pulse 1.4s ease-in-out infinite;
+  }
+
+  #comments .cmt-skel-short {
+    width: 30%;
+  }
+
+  #comments .cmt-skel-mid {
+    width: 68%;
+  }
+
+  #comments .cmt-skel-long {
+    width: 88%;
+  }
+
+  @keyframes cmt-pulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+</style>
 
 <script define:vars={{ apiBase }}>
   const root = document.getElementById("comments");
@@ -92,18 +725,27 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
     const list = root.querySelector("#comment-list");
     const message = root.querySelector("#comment-message");
     const count = root.querySelector("#comment-count");
+    const charCount = root.querySelector("#comment-char-count");
+    const contentField = form.querySelector('textarea[name="content"]');
+    const nicknameField = form.querySelector('input[name="nickname"]');
+    const sortButtons = root.querySelectorAll(".cmt-sort-btn");
 
     const slug = decodeURIComponent(
       location.pathname.replace(/^\/+|\/+$/g, "")
     );
 
     let commenterToken = localStorage.getItem("telta-commenter-token");
-
     if (!commenterToken) {
       commenterToken = crypto.randomUUID();
       localStorage.setItem("telta-commenter-token", commenterToken);
     }
 
+    const savedNickname = localStorage.getItem("telta-commenter-nickname");
+    if (savedNickname && nicknameField && !nicknameField.value) {
+      nicknameField.value = savedNickname;
+    }
+
+    let currentSort = "newest";
     let displayedCount = 0;
 
     const element = (tag, className = "", value) => {
@@ -113,57 +755,153 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
       return node;
     };
 
-    function updateCount() {
-      count.textContent = `${displayedCount} ${
-        displayedCount === 1 ? "comment" : "comments"
-      }`;
+    function setStatus(node, text, tone = "info") {
+      if (!text) {
+        node.textContent = "";
+        node.hidden = true;
+        delete node.dataset.tone;
+        return;
+      }
+      node.textContent = text;
+      node.dataset.tone = tone;
+      node.hidden = false;
     }
 
-    function appendLocalComment(nickname, content, parentCard = null) {
+    function updateCount() {
+      count.textContent = String(displayedCount);
+      count.title = `${displayedCount} ${displayedCount === 1 ? "comment" : "comments"}`;
+    }
+
+    function getInitials(name) {
+      const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "?";
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function getAvatarStyle(name) {
+      let hash = 0;
+      const str = String(name || "");
+      for (let i = 0; i < str.length; i++) {
+        hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+      }
+      const hue = hash % 360;
+      const isDark = document.documentElement.classList.contains("dark");
+      return {
+        bg: isDark ? `oklch(0.32 0.08 ${hue})` : `oklch(0.92 0.05 ${hue})`,
+        fg: isDark ? `oklch(0.86 0.11 ${hue})` : `oklch(0.42 0.13 ${hue})`,
+        border: isDark ? `oklch(0.42 0.09 ${hue})` : `oklch(0.84 0.07 ${hue})`,
+      };
+    }
+
+    function formatRelativeTime(timestampMs) {
+      const diffSec = Math.floor((Date.now() - timestampMs) / 1000);
+      if (diffSec < 45) return "just now";
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+      if (diffSec < 86400 * 7) return `${Math.floor(diffSec / 86400)}d ago`;
+      return new Date(timestampMs).toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+    }
+
+    function buildCommentCard({
+      id,
+      nickname,
+      content,
+      createdAtMs,
+      isReply = false,
+      isPending = false,
+    }) {
       const card = element(
         "article",
-        "rounded-xl border border-[var(--line-divider)] p-4"
+        `cmt-card${isReply ? " is-reply" : ""}${isPending ? " is-pending" : ""}`
       );
 
-      const header = element(
-        "div",
-        "flex flex-wrap items-center gap-x-3 gap-y-1 mb-2"
-      );
+      const avatar = element("div", "cmt-avatar", getInitials(nickname));
+      avatar.setAttribute("aria-hidden", "true");
+      const palette = getAvatarStyle(nickname);
+      avatar.style.setProperty("--avatar-bg", palette.bg);
+      avatar.style.setProperty("--avatar-fg", palette.fg);
+      avatar.style.setProperty("--avatar-border", palette.border);
 
-      header.append(element("strong", "font-semibold", nickname));
-      header.append(
-        element("time", "text-xs opacity-50", new Date().toLocaleString())
-      );
+      const bodyCol = element("div", "cmt-body-col");
 
-      card.append(header);
-      card.append(
-        element("p", "text-sm whitespace-pre-wrap break-words", content)
-      );
+      const meta = element("div", "cmt-meta");
+      meta.append(element("strong", "cmt-author", nickname));
 
-      const notice = element(
-        "p",
-        "mt-2 text-xs opacity-60",
-        "Your comment is awaiting moderation. Only you can see it until it is approved."
-      );
+      const exactTime = new Date(createdAtMs).toLocaleString();
+      const timeEl = element("time", "cmt-time", formatRelativeTime(createdAtMs));
+      timeEl.dateTime = new Date(createdAtMs).toISOString();
+      timeEl.title = exactTime;
+      meta.append(timeEl);
 
-      card.append(notice);
+      if (isPending) {
+        meta.append(element("span", "cmt-pending-pill", "Pending approval"));
+      }
 
-      if (parentCard) {
-        let replies = parentCard.querySelector(".comment-replies");
+      bodyCol.append(meta);
+      bodyCol.append(element("p", "cmt-content", content));
 
+      if (isPending) {
+        bodyCol.append(
+          element(
+            "p",
+            "cmt-pending-note",
+            "Only visible to you until approved by the blog owner."
+          )
+        );
+      }
+
+      if (!isReply && !isPending && id) {
+        const actions = element("div", "cmt-actions");
+        const replyBtn = element("button", "cmt-reply-btn");
+        replyBtn.type = "button";
+        replyBtn.innerHTML = `
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M7.793 2.232a.75.75 0 0 1-.025 1.06L3.622 7.25h10.003a5.375 5.375 0 0 1 0 10.75H10.75a.75.75 0 0 1 0-1.5h2.875a3.875 3.875 0 0 0 0-7.75H3.622l4.146 3.957a.75.75 0 0 1-1.036 1.085l-5.5-5.25a.75.75 0 0 1 0-1.085l5.5-5.25a.75.75 0 0 1 1.06.025Z" clip-rule="evenodd" />
+          </svg>
+          <span>Reply</span>
+        `;
+        replyBtn.addEventListener("click", () => {
+          toggleReplyForm(id, bodyCol, card.closest(".cmt-thread") || card);
+        });
+        actions.append(replyBtn);
+        bodyCol.append(actions);
+      }
+
+      card.append(avatar, bodyCol);
+      return card;
+    }
+
+    function appendLocalComment(nickname, content, parentThread = null) {
+      const card = buildCommentCard({
+        nickname,
+        content,
+        createdAtMs: Date.now(),
+        isReply: Boolean(parentThread),
+        isPending: true,
+      });
+
+      if (parentThread) {
+        let replies = parentThread.querySelector(":scope > .comment-replies");
         if (!replies) {
-          replies = element(
-            "div",
-            "comment-replies ml-4 sm:ml-8 mt-3 flex flex-col gap-3"
-          );
-          parentCard.append(replies);
+          replies = element("div", "comment-replies");
+          parentThread.append(replies);
         }
-
         replies.append(card);
       } else {
-        const emptyMessage = list.querySelector(":scope > p");
-        if (emptyMessage) list.replaceChildren();
-        list.append(card);
+        const empty = list.querySelector(".cmt-empty");
+        if (empty) list.replaceChildren();
+        const thread = element("div", "cmt-thread");
+        thread.append(card);
+        if (currentSort === "newest") {
+          list.prepend(thread);
+        } else {
+          list.append(thread);
+        }
       }
 
       displayedCount++;
@@ -176,133 +914,97 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
       updateCount();
 
       if (!comments.length) {
-        list.append(
-          element(
-            "p",
-            "text-sm opacity-60",
-            "No comments yet. Be the first to comment."
-          )
-        );
+        const empty = element("div", "cmt-empty");
+        empty.innerHTML = `
+          <svg class="cmt-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 0 1 .778-.332 48.294 48.294 0 0 0 5.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
+          </svg>
+          <p class="cmt-empty-title">No comments yet</p>
+          <p class="cmt-empty-sub">Be the first to start the conversation.</p>
+        `;
+        list.append(empty);
         return;
       }
 
       const byParent = new Map();
-
       for (const comment of comments) {
         const key = comment.parent_id || 0;
         if (!byParent.has(key)) byParent.set(key, []);
         byParent.get(key).push(comment);
       }
 
-      const renderGroup = (parentId, container, depth = 0) => {
-        for (const comment of byParent.get(parentId) || []) {
-          const card = element(
-            "article",
-            "rounded-xl border border-[var(--line-divider)] p-4"
-          );
+      for (const comment of byParent.get(0) || []) {
+        const thread = element("div", "cmt-thread");
+        const card = buildCommentCard({
+          id: comment.id,
+          nickname: comment.nickname,
+          content: comment.content,
+          createdAtMs: comment.created_at * 1000,
+          isReply: false,
+        });
+        thread.append(card);
 
-          const header = element(
-            "div",
-            "flex flex-wrap items-center gap-x-3 gap-y-1 mb-2"
-          );
-
-          header.append(
-            element("strong", "font-semibold", comment.nickname)
-          );
-
-          header.append(
-            element(
-              "time",
-              "text-xs opacity-50",
-              new Date(comment.created_at * 1000).toLocaleString()
-            )
-          );
-
-          card.append(header);
-
-          card.append(
-            element(
-              "p",
-              "text-sm whitespace-pre-wrap break-words",
-              comment.content
-            )
-          );
-
-          if (depth === 0) {
-            const reply = element(
-              "button",
-              "mt-3 text-sm font-semibold text-[var(--primary)] hover:underline",
-              "Reply"
+        const childComments = byParent.get(comment.id) || [];
+        if (childComments.length) {
+          const replies = element("div", "comment-replies");
+          for (const reply of childComments) {
+            replies.append(
+              buildCommentCard({
+                id: reply.id,
+                nickname: reply.nickname,
+                content: reply.content,
+                createdAtMs: reply.created_at * 1000,
+                isReply: true,
+              })
             );
-
-            reply.type = "button";
-            reply.addEventListener("click", () => {
-              showReplyForm(comment.id, card);
-            });
-
-            card.append(reply);
           }
-
-          container.append(card);
-
-          if (depth === 0 && byParent.has(comment.id)) {
-            const replies = element(
-              "div",
-              "comment-replies ml-4 sm:ml-8 mt-3 flex flex-col gap-3"
-            );
-
-            renderGroup(comment.id, replies, 1);
-            container.append(replies);
-          }
+          thread.append(replies);
         }
-      };
 
-      renderGroup(0, list);
+        list.append(thread);
+      }
     }
 
-    function showReplyForm(parentId, card) {
-      if (card.querySelector(".reply-form")) return;
+    function toggleReplyForm(parentId, bodyCol, thread) {
+      const existing = bodyCol.querySelector(".reply-form");
+      if (existing) {
+        existing.remove();
+        return;
+      }
 
-      const replyForm = element(
-        "form",
-        "reply-form mt-3 flex flex-col gap-2"
-      );
-
+      const replyForm = element("form", "reply-form");
       replyForm.innerHTML = `
         <input
           name="nickname"
           required
           minlength="2"
           maxlength="40"
-          placeholder="Nickname"
-          class="w-full rounded-lg border border-[var(--line-divider)] bg-transparent px-3 py-2 text-sm"
-        >
-
+          autocomplete="nickname"
+          placeholder="Your nickname"
+          class="cmt-input"
+        />
         <textarea
           name="content"
           required
           maxlength="5000"
           rows="3"
           placeholder="Write a reply…"
-          class="w-full rounded-lg border border-[var(--line-divider)] bg-transparent px-3 py-2 text-sm"
+          class="cmt-input cmt-textarea"
         ></textarea>
-
-        <div class="flex gap-2">
-          <button class="btn-regular rounded-lg px-3 py-1 text-sm" type="submit">
-            Send reply
-          </button>
-          <button class="rounded-lg px-3 py-1 text-sm opacity-70" type="button" data-cancel>
-            Cancel
-          </button>
+        <div class="reply-form-actions">
+          <button class="cmt-btn-primary cmt-btn-sm" type="submit">Send reply</button>
+          <button class="cmt-btn-ghost" type="button" data-cancel>Cancel</button>
         </div>
-
-        <p class="text-sm" role="status"></p>
+        <div class="cmt-status" role="status" aria-live="polite" hidden></div>
       `;
 
-      replyForm.querySelector("[data-cancel]").addEventListener(
-        "click",
-        () => replyForm.remove()
-      );
+      const replyNick = replyForm.querySelector('input[name="nickname"]');
+      const remembered = localStorage.getItem("telta-commenter-nickname") || nicknameField?.value || "";
+      if (remembered) replyNick.value = remembered;
+
+      replyForm.querySelector("[data-cancel]").addEventListener("click", () => {
+        replyForm.remove();
+      });
 
       replyForm.addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -310,9 +1012,12 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
         const data = new FormData(replyForm);
         const status = replyForm.querySelector('[role="status"]');
         const submit = replyForm.querySelector('button[type="submit"]');
+        const nickname = String(data.get("nickname") || "").trim();
+        const content = String(data.get("content") || "").trim();
 
         submit.disabled = true;
-        status.textContent = "Submitting…";
+        submit.textContent = "Sending…";
+        setStatus(status, "Submitting reply…", "info");
 
         try {
           const response = await fetch(`${apiBase}/comments`, {
@@ -321,8 +1026,8 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
             body: JSON.stringify({
               post: slug,
               parent_id: parentId,
-              nickname: data.get("nickname"),
-              content: data.get("content"),
+              nickname,
+              content,
               commenter_token: commenterToken,
             }),
           });
@@ -333,33 +1038,33 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
             throw new Error(result.error || "Could not submit reply.");
           }
 
-          if (result.status === "approved") {
-            status.textContent = result.message || "Reply published.";
-            await loadComments();
-          } else {
-            appendLocalComment(
-              data.get("nickname"),
-              data.get("content"),
-              card
-            );
-            status.textContent = "Reply submitted for approval.";
+          if (nickname) {
+            localStorage.setItem("telta-commenter-nickname", nickname);
+            if (nicknameField && !nicknameField.value) nicknameField.value = nickname;
           }
 
-          replyForm.reset();
-          submit.remove();
+          if (result.status === "approved") {
+            setStatus(status, result.message || "Reply published.", "ok");
+            await loadComments();
+          } else {
+            appendLocalComment(nickname, content, thread);
+            replyForm.remove();
+          }
         } catch (error) {
-          status.textContent = error.message;
+          setStatus(status, error.message, "error");
           submit.disabled = false;
+          submit.textContent = "Send reply";
         }
       });
 
-      card.append(replyForm);
+      bodyCol.append(replyForm);
+      (remembered ? replyForm.querySelector("textarea") : replyNick).focus();
     }
 
     async function loadComments() {
       try {
         const response = await fetch(
-          `${apiBase}/comments?post=${encodeURIComponent(slug)}`
+          `${apiBase}/comments?post=${encodeURIComponent(slug)}&sort=${encodeURIComponent(currentSort)}`
         );
 
         const data = await response.json();
@@ -370,26 +1075,45 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
 
         renderComments(data.comments || []);
       } catch (error) {
-        list.replaceChildren(
-          element(
-            "p",
-            "text-sm text-red-500",
-            `Comments could not be loaded: ${error.message}`
-          )
-        );
-        count.textContent = "Unavailable";
+        const errBox = element("div", "cmt-status", `Comments could not be loaded: ${error.message}`);
+        errBox.dataset.tone = "error";
+        list.replaceChildren(errBox);
+        count.textContent = "!";
       }
+    }
+
+    sortButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextSort = btn.dataset.sort;
+        if (!nextSort || nextSort === currentSort) return;
+        currentSort = nextSort;
+        sortButtons.forEach((other) => {
+          const active = other.dataset.sort === currentSort;
+          other.classList.toggle("is-active", active);
+          other.setAttribute("aria-pressed", String(active));
+        });
+        loadComments();
+      });
+    });
+
+    if (contentField && charCount) {
+      contentField.addEventListener("input", () => {
+        charCount.textContent = `${contentField.value.length} / 5000`;
+      });
     }
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
 
-      message.textContent = "Submitting…";
-
       const submit = form.querySelector('button[type="submit"]');
+      const label = submit.querySelector("[data-label]");
       const data = new FormData(form);
+      const nickname = String(data.get("nickname") || "").trim();
+      const content = String(data.get("content") || "").trim();
 
       submit.disabled = true;
+      if (label) label.textContent = "Posting…";
+      setStatus(message, "Submitting your comment…", "info");
 
       try {
         const response = await fetch(`${apiBase}/comments`, {
@@ -397,9 +1121,9 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             post: slug,
-            nickname: data.get("nickname"),
+            nickname,
             email: data.get("email"),
-            content: data.get("content"),
+            content,
             website: data.get("website"),
             commenter_token: commenterToken,
           }),
@@ -411,22 +1135,30 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
           throw new Error(result.error || "Could not submit comment.");
         }
 
+        if (nickname) {
+          localStorage.setItem("telta-commenter-nickname", nickname);
+        }
+
         if (result.status === "approved") {
-          message.textContent = result.message || "Your comment was published.";
+          setStatus(message, result.message || "Your comment was published.", "ok");
           await loadComments();
         } else {
-          appendLocalComment(
-            data.get("nickname"),
-            data.get("content")
+          appendLocalComment(nickname, content);
+          setStatus(
+            message,
+            "Submitted for approval. It will appear publicly once approved.",
+            "warn"
           );
-          message.textContent = "Your comment was submitted for approval.";
         }
 
         form.reset();
+        if (nicknameField && nickname) nicknameField.value = nickname;
+        if (charCount) charCount.textContent = "0 / 5000";
       } catch (error) {
-        message.textContent = error.message;
+        setStatus(message, error.message, "error");
       } finally {
         submit.disabled = false;
+        if (label) label.textContent = "Post comment";
       }
     });
 
