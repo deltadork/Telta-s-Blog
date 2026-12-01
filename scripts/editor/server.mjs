@@ -17,7 +17,9 @@ const PREVIEW_ORIGIN = `http://${HOST}:${PREVIEW_PORT}`;
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 
 let astroProcess;
-let previewAvailable = false;
+// Why the live preview is or is not available. The status endpoint re-checks
+// the real server on every request, so a slow Astro start recovers on its own.
+let previewState = { status: "starting", message: "Starting the live preview…" };
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -319,34 +321,55 @@ async function canReachPreview() {
   }
 }
 
+async function previewStatus() {
+  if (await canReachPreview()) return { available: true, message: "" };
+  return { available: false, message: previewState.message, status: previewState.status };
+}
+
 async function startAstroPreview() {
   if (await canReachPreview()) {
-    previewAvailable = true;
+    previewState = { status: "ready", message: "" };
     console.log(`Using existing Astro dev server at ${PREVIEW_ORIGIN}`);
     return;
   }
   const astroCli = path.join(ROOT, "node_modules", "astro", "astro.js");
   try { await fs.access(astroCli); }
   catch {
-    console.warn("Astro is not installed yet. Run pnpm install; the editor itself can still be used without live preview.");
+    previewState = {
+      status: "not-installed",
+      message: "The live preview needs the project packages. Close this window and run start-editor.bat again, or run pnpm install in the project folder.",
+    };
+    console.warn("Astro is not installed yet. Run pnpm install to enable the live preview; you can still edit and save posts.");
     return;
   }
+  previewState = { status: "starting", message: "The live preview is starting. The first start can take up to a minute." };
   astroProcess = spawn(process.execPath, [astroCli, "dev", "--host", HOST, "--port", String(PREVIEW_PORT), "--strictPort"], {
     cwd: ROOT,
     stdio: "inherit",
     env: { ...process.env, HOST },
   });
-  astroProcess.on("error", (error) => console.error("Could not start Astro preview:", error.message));
-  for (let attempt = 0; attempt < 45; attempt++) {
-    if (await canReachPreview()) {
-      previewAvailable = true;
-      console.log(`Astro preview ready at ${PREVIEW_ORIGIN}`);
-      return;
+  astroProcess.on("error", (error) => {
+    previewState = { status: "failed", message: `The live preview could not start: ${error.message}` };
+  });
+  astroProcess.on("exit", (code) => {
+    if (previewState.status === "stopping") return;
+    previewState = {
+      status: "failed",
+      message: `The live preview stopped (exit code ${code}). Check the terminal for the error, then restart the editor.`,
+    };
+  });
+  // Log once when it becomes reachable; the status endpoint does the live check.
+  (async () => {
+    for (let attempt = 0; attempt < 240; attempt++) {
+      if (await canReachPreview()) {
+        previewState = { status: "ready", message: "" };
+        console.log(`Astro preview ready at ${PREVIEW_ORIGIN}`);
+        return;
+      }
+      if (previewState.status === "failed") return;
+      await delay(500);
     }
-    if (astroProcess.exitCode !== null) break;
-    await delay(500);
-  }
-  console.warn("Astro preview did not become available. You can still edit and save posts.");
+  })();
 }
 
 const server = createServer(async (request, response) => {
@@ -357,7 +380,13 @@ const server = createServer(async (request, response) => {
   }
   try {
     if (request.method === "GET" && url.pathname === "/api/status") {
-      return sendJson(response, 200, { ok: true, previewAvailable, previewOrigin: PREVIEW_ORIGIN });
+      const preview = await previewStatus();
+      return sendJson(response, 200, {
+        ok: true,
+        previewAvailable: preview.available,
+        previewMessage: preview.message,
+        previewOrigin: PREVIEW_ORIGIN,
+      });
     }
     if (request.method === "GET" && url.pathname === "/api/posts") {
       return sendJson(response, 200, await listPosts());
@@ -408,6 +437,7 @@ server.listen(EDITOR_PORT, HOST, async () => {
 });
 
 function shutdown() {
+  previewState = { status: "stopping", message: "" };
   if (astroProcess && astroProcess.exitCode === null) astroProcess.kill("SIGTERM");
   server.close();
 }

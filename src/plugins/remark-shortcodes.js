@@ -44,10 +44,18 @@ const builders = {
 		data: { hProperties: { style: "text-align: center;" } },
 	}),
 
-	img: (a) =>
-		html(
-			`<img src="${esc(resolve(a.src))}" width="${esc(a.width || 500)}" style="display: block; margin: 24px auto; max-width: 100%;" alt="${esc(a.alt || a.caption || "")}" loading="lazy" decoding="async"${imageAttributes(a)} />${caption(a.caption)}`,
-		),
+	// Without a caption the image is unchanged. With a caption, the image and its
+	// caption are wrapped in a <figure> so the spacing can be set in one place:
+	// 0.4rem between image and caption, and about 1rem after the caption.
+	// The -0.25rem bottom margin cancels the 1.25rem top margin of the next
+	// paragraph (prose), so the gap below the caption ends up at 1rem.
+	img: (a) => {
+		const image = `<img src="${esc(resolve(a.src))}" width="${esc(a.width || 500)}" style="display: block; margin: ${a.caption ? "0 auto" : "24px auto"}; max-width: 100%;" alt="${esc(a.alt || a.caption || "")}" loading="lazy" decoding="async"${imageAttributes(a)} />`;
+		if (!a.caption) return html(image);
+		return html(
+			`<figure class="img-figure" style="margin: 24px auto -0.25rem; max-width: 100%; text-align: center;">${image}<figcaption style="margin: 0.4rem 0 0; font-size: 0.85rem; color: #888;">${esc(a.caption)}</figcaption></figure>`,
+		);
+	},
 
 	// The first click reveals the image; the next click opens PhotoSwipe.
 	nsfw: (a) =>
@@ -85,11 +93,30 @@ const builders = {
 	},
 };
 
+// Block alignment, written as:
+//   :::center
+//   Text, images, lists, anything in Markdown
+//   :::
+// Becomes a plain wrapper <div> with the alignment applied to its content.
+const alignBlocks = {
+	center: "text-align: center;",
+	right: "text-align: right;",
+};
+
 function walk(node) {
 	if (!node.children) return;
 	node.children = node.children.map((child) => {
 		if (child.type === "leafDirective" && builders[child.name]) {
 			return builders[child.name](child.attributes || {}, textOf(child));
+		}
+		if (child.type === "containerDirective" && alignBlocks[child.name]) {
+			walk(child);
+			return {
+				type: "alignBlock",
+				position: child.position,
+				data: { hName: "div", hProperties: { style: alignBlocks[child.name] } },
+				children: child.children,
+			};
 		}
 		walk(child);
 		return child;

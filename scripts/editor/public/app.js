@@ -21,6 +21,8 @@ const elements = {
   mediaSearch: $("#mediaSearch"),
   uploadInput: $("#uploadInput"),
   previewFrame: $("#previewFrame"),
+  previewNotice: $("#previewNotice"),
+  refreshPreviewButton: $("#refreshPreview"),
   markdownTab: $("#markdownTab"),
   previewTab: $("#previewTab"),
   toast: $("#toast"),
@@ -32,8 +34,8 @@ let mediaMode = "image";
 let mediaItems = [];
 let previewOrigin = "http://127.0.0.1:4321";
 let previewAvailable = false;
+let previewMessage = "Checking the live preview…";
 let toastTimer;
-let previewStatusTimer;
 
 function today() {
   const date = new Date();
@@ -74,13 +76,21 @@ function updateWordCount() {
   elements.wordCount.textContent = `${words.toLocaleString()} ${words === 1 ? "word" : "words"}`;
 }
 
+function postPath() {
+  const slug = activeFile.replace(/\.md$/i, "").split("/").map(encodeURIComponent).join("/");
+  return `/posts/${slug}/`;
+}
+
 function setEditorTab(tab) {
   const preview = tab === "preview";
   elements.markdownTab.classList.toggle("active", !preview);
   elements.previewTab.classList.toggle("active", preview);
   elements.body.hidden = preview;
-  elements.previewFrame.hidden = !preview;
-  if (preview && activeFile && previewAvailable) refreshPreview();
+  elements.previewFrame.hidden = !(preview && previewAvailable);
+  elements.previewNotice.hidden = !(preview && !previewAvailable);
+  elements.refreshPreviewButton.hidden = !preview;
+  elements.previewNotice.textContent = previewAvailable ? "" : previewMessage;
+  if (preview && previewAvailable) refreshPreview();
 }
 
 function setFieldValues(post = {}) {
@@ -105,19 +115,22 @@ async function api(url, options = {}) {
   return data;
 }
 
+// Checked every few seconds, so the preview becomes available as soon as the
+// Astro server finishes starting, without restarting the editor.
 async function loadStatus() {
   try {
     const status = await api("/api/status");
     previewAvailable = status.previewAvailable;
     previewOrigin = status.previewOrigin;
-    if (previewAvailable && previewStatusTimer) {
-      clearInterval(previewStatusTimer);
-      previewStatusTimer = null;
-      elements.previewButton.title = "Open the actual local Astro post preview.";
-    }
+    previewMessage = status.previewMessage || "";
   } catch {
     previewAvailable = false;
+    previewMessage = "The editor server is not responding. Close this window and run start-editor.bat again.";
   }
+  elements.previewButton.title = previewAvailable ? "Open this post in the local blog preview" : previewMessage;
+  elements.previewButton.classList.toggle("is-unavailable", !previewAvailable);
+  if (!elements.previewNotice.hidden) elements.previewNotice.textContent = previewAvailable ? "" : previewMessage;
+  if (previewAvailable && !elements.previewNotice.hidden) setEditorTab("preview");
 }
 
 async function loadPosts() {
@@ -158,15 +171,14 @@ async function openPost(filename) {
 function startNewPost(monthly = false) {
   if (isDirty && !window.confirm("Discard the unsaved changes and start a new post?")) return;
   activeFile = null;
-  const date = today();
   const now = new Date();
   const monthName = now.toLocaleString(undefined, { month: "long" });
   const template = monthly
-    ? `Write your introduction here.\n\n::section[Game title]\n\nWrite your impressions here.\n\n::section[Closing thoughts]\n\nWrite your closing thoughts here.\n`
+    ? "Write your introduction here.\n\n::section[Game title]\n\nWrite your impressions here.\n\n::section[Closing thoughts]\n\nWrite your closing thoughts here.\n"
     : "";
   setFieldValues({
     title: monthly ? `Monthly update — ${monthName} ${now.getFullYear()}` : "",
-    published: date,
+    published: today(),
     category: monthly ? "Monthly update" : "",
     description: "",
     image: "",
@@ -220,85 +232,131 @@ async function savePost() {
 
 function refreshPreview() {
   if (!activeFile || !previewAvailable) return;
-  const slug = activeFile.replace(/\.md$/i, "").split("/").map(encodeURIComponent).join("/");
-  elements.previewFrame.src = `${previewOrigin}/posts/${slug}/?editorPreview=${Date.now()}`;
+  elements.previewFrame.src = `${previewOrigin}${postPath()}?editorPreview=${Date.now()}`;
 }
 
 async function openPreview() {
+  await loadStatus();
   if (!previewAvailable) {
-    showToast("Live preview is unavailable. Run pnpm install and try again.", true);
+    showToast(previewMessage, true);
     return;
   }
   if (isDirty || !activeFile) {
     const result = await savePost();
     if (!result) return;
   }
-  const slug = activeFile.replace(/\.md$/i, "").split("/").map(encodeURIComponent).join("/");
-  window.open(`${previewOrigin}/posts/${slug}/`, "_blank", "noopener,noreferrer");
+  window.open(`${previewOrigin}${postPath()}`, "_blank", "noopener,noreferrer");
 }
 
-function insertAtCursor(text, selectInserted = false) {
+// Applies an edit to the current selection (or the caret position).
+// build(selected) returns the replacement text plus the part to leave selected,
+// as offsets into that text. With { lines: true } the selection is widened to
+// whole lines first, which is what block-level formatting needs.
+// execCommand keeps the edit in the browser's undo history (Ctrl+Z).
+function editSelection(build, { lines = false } = {}) {
   const field = elements.body;
-  const start = field.selectionStart;
-  const end = field.selectionEnd;
-  field.setRangeText(text, start, end, "end");
-  if (selectInserted) field.setSelectionRange(start, start + text.length);
+  const value = field.value;
+  let start = field.selectionStart;
+  let end = field.selectionEnd;
+  if (lines) {
+    start = start === 0 ? 0 : value.lastIndexOf("\n", start - 1) + 1;
+    const lineEnd = value.indexOf("\n", end);
+    end = lineEnd === -1 ? value.length : lineEnd;
+  }
+  const selected = value.slice(start, end);
+  const { text, from, to } = build(selected);
   field.focus();
+  field.setSelectionRange(start, end);
+  if (!document.execCommand("insertText", false, text)) {
+    field.setRangeText(text, start, end, "end");
+  }
+  field.setSelectionRange(start + from, start + to);
   field.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-function insertBlock(text) {
-  const field = elements.body;
-  const before = field.value.slice(0, field.selectionStart);
-  const after = field.value.slice(field.selectionEnd);
-  const prefix = before.length && !before.endsWith("\n\n") ? before.endsWith("\n") ? "\n" : "\n\n" : "";
-  const suffix = after.length && !after.startsWith("\n\n") ? after.startsWith("\n") ? "\n" : "\n\n" : "";
-  insertAtCursor(`${prefix}${text}${suffix}`);
+// Plain inline wrapper, e.g. **bold**. Empty selection inserts the placeholder
+// and selects it, so typing replaces it immediately.
+function wrapInline(before, after, placeholder) {
+  return (selected) => {
+    const inner = selected || placeholder;
+    return { text: `${before}${inner}${after}`, from: before.length, to: before.length + inner.length };
+  };
 }
 
-function formatSelection(before, after = before) {
-  const field = elements.body;
-  const start = field.selectionStart;
-  const end = field.selectionEnd;
-  const selected = field.value.slice(start, end) || "text";
-  field.setRangeText(`${before}${selected}${after}`, start, end, "select");
-  field.focus();
-  field.dispatchEvent(new Event("input", { bubbles: true }));
+// Block wrapper for ":::center" style containers. Content is kept on its own lines.
+function wrapBlock(open, close, placeholder) {
+  return (selected) => {
+    const inner = (selected || placeholder).replace(/^\n+|\n+$/g, "");
+    const head = `\n\n${open}\n`;
+    return { text: `${head}${inner}\n${close}\n\n`, from: head.length, to: head.length + inner.length };
+  };
+}
+
+// Adds a prefix to every selected line, e.g. "> " for quotes or "- " for lists.
+function prefixLines(prefix, placeholder) {
+  return (selected) => {
+    const text = (selected || placeholder).split("\n").map((line) => `${prefix}${line}`).join("\n");
+    return { text, from: 0, to: text.length };
+  };
+}
+
+const SECTION_HEAD = "\n\n::section[";
+
+function sectionLabel(value, fallback) {
+  return String(value || "").replace(/[\[\]\r\n]+/g, " ").trim() || fallback;
+}
+
+function insertSectionHeading(selected, fallback) {
+  const label = sectionLabel(selected, fallback);
+  return { label, text: `${SECTION_HEAD}${label}]\n\n` };
+}
+
+function spoilerText(selected) {
+  const inner = String(selected || "Hidden text").replace(/\]/g, "&#93;").replace(/[\r\n]+/g, " ");
+  return { text: `:spoiler[${inner}]`, from: ":spoiler[".length, to: ":spoiler[".length + inner.length };
 }
 
 function handleToolbar(action) {
   if (action === "section") {
-    const title = window.prompt("Heading text:", "Game title");
-    if (title) insertBlock(`::section[${title.replace(/[\[\]\r\n]/g, " ")}]`);
+    editSelection((selected) => {
+      const { label, text } = insertSectionHeading(selected, "Heading");
+      return { text, from: SECTION_HEAD.length, to: SECTION_HEAD.length + label.length };
+    }, { lines: true });
   } else if (action === "game") {
-    const title = window.prompt("Game title:", "Game title");
-    if (title) insertBlock(`::section[${title.replace(/[\[\]\r\n]/g, " ")}]\n\nWrite your impressions here.`);
+    editSelection((selected) => {
+      const { label, text } = insertSectionHeading(selected, "Game title");
+      const body = `${text}Write your impressions here.\n\n`;
+      return { text: body, from: SECTION_HEAD.length, to: SECTION_HEAD.length + label.length };
+    }, { lines: true });
   } else if (action === "closing") {
-    insertBlock("::section[Closing thoughts]\n\nWrite your closing thoughts here.");
+    editSelection(() => {
+      const { label, text } = insertSectionHeading("", "Closing thoughts");
+      return { text: `${text}Write your closing thoughts here.\n\n`, from: SECTION_HEAD.length, to: SECTION_HEAD.length + label.length };
+    });
   } else if (action === "spoiler") {
-    const text = window.prompt("Text to hide:", "Spoiler text");
-    if (text) insertBlock(`:spoiler[${text.replace(/\]/g, "&#93;")}]`);
+    editSelection(spoilerText);
+  } else if (action === "center") {
+    editSelection(wrapBlock(":::center", ":::", "Centered text"), { lines: true });
+  } else if (action === "right") {
+    editSelection(wrapBlock(":::right", ":::", "Right-aligned text"), { lines: true });
   } else if (action === "image" || action === "spoiler-image" || action === "audio" || action === "video") {
     openMediaPicker(action);
   } else if (action === "bold") {
-    formatSelection("**");
+    editSelection(wrapInline("**", "**", "bold text"));
   } else if (action === "italic") {
-    formatSelection("*");
+    editSelection(wrapInline("*", "*", "italic text"));
   } else if (action === "link") {
-    const url = window.prompt("Link URL:", "https://");
-    if (url) {
-      const label = window.prompt("Link text:", "Link");
-      insertAtCursor(`[${label || url}](${url})`);
-    }
+    const url = window.prompt("Link address (URL):", "https://");
+    if (!url || !url.trim()) return;
+    const safeUrl = url.trim().replace(/\s/g, "%20").replace(/\(/g, "%28").replace(/\)/g, "%29");
+    editSelection((selected) => {
+      const label = String(selected || "link text").replace(/[\r\n\[\]]+/g, " ");
+      return { text: `[${label}](${safeUrl})`, from: 1, to: 1 + label.length };
+    });
   } else if (action === "quote") {
-    const selected = elements.body.value.slice(elements.body.selectionStart, elements.body.selectionEnd) || "Quoted text";
-    insertAtCursor(selected.split("\n").map((line) => `> ${line}`).join("\n"));
+    editSelection(prefixLines("> ", "Quoted text"), { lines: true });
   } else if (action === "list") {
-    const selected = elements.body.value.slice(elements.body.selectionStart, elements.body.selectionEnd) || "List item";
-    insertAtCursor(selected.split("\n").map((line) => `- ${line}`).join("\n"));
-  } else if (action === "html") {
-    const html = window.prompt("HTML to insert:", '<div style="text-align: center;">Your HTML</div>');
-    if (html) insertBlock(html);
+    editSelection(prefixLines("- ", "List item"), { lines: true });
   }
 }
 
@@ -389,6 +447,14 @@ function addMediaShortcode(item, optimized = {}) {
   elements.mediaDialog.close();
 }
 
+// Media shortcodes sit on their own paragraph so the blog renders them as blocks.
+function insertBlock(text) {
+  editSelection((selected) => {
+    const head = "\n\n";
+    return { text: `${head}${text}\n\n`, from: head.length, to: head.length + text.length };
+  });
+}
+
 async function chooseMedia(item, optimized = {}) {
   addMediaShortcode(item, optimized);
 }
@@ -405,11 +471,7 @@ async function uploadSelectedFile(file) {
       body: file,
     });
     const item = { name: result.file, file: `editor/${result.file}`, src: result.src, kind: result.kind };
-    if (mediaMode === "cover" || mediaMode === "image" || mediaMode === "spoiler-image") {
-      chooseMedia(item, result);
-    } else {
-      chooseMedia(item, result);
-    }
+    chooseMedia(item, result);
     showToast(`Uploaded ${result.file}`);
     await loadMedia();
   } catch (error) {
@@ -444,12 +506,28 @@ $("#closeMedia").addEventListener("click", () => elements.mediaDialog.close());
 elements.mediaSearch.addEventListener("input", renderMedia);
 elements.uploadInput.addEventListener("change", (event) => uploadSelectedFile(event.target.files?.[0]));
 elements.markdownTab.addEventListener("click", () => setEditorTab("markdown"));
-elements.previewTab.addEventListener("click", () => {
+elements.previewTab.addEventListener("click", async () => {
   if (!activeFile) {
-    showToast("Save the post before opening its preview.", true);
+    showToast("Save the post first, then its preview will show here.", true);
     return;
   }
+  if (isDirty) {
+    const result = await savePost();
+    if (!result) return;
+  }
+  await loadStatus();
   setEditorTab("preview");
+});
+elements.refreshPreviewButton.addEventListener("click", async () => {
+  await loadStatus();
+  refreshPreview();
+});
+
+elements.body.addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey || event.metaKey)) return;
+  const key = event.key.toLowerCase();
+  if (key === "b") { event.preventDefault(); handleToolbar("bold"); }
+  if (key === "i") { event.preventDefault(); handleToolbar("italic"); }
 });
 
 document.addEventListener("keydown", async (event) => {
@@ -467,10 +545,7 @@ window.addEventListener("beforeunload", (event) => {
 
 async function init() {
   await loadStatus();
-  if (!previewAvailable) {
-    elements.previewButton.title = "Waiting for the local Astro preview server…";
-    previewStatusTimer = setInterval(loadStatus, 2000);
-  }
+  setInterval(loadStatus, 3000);
   await loadPosts();
   setFieldValues({ published: today(), draft: true, body: "" });
 }
