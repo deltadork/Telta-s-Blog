@@ -1,157 +1,735 @@
-
 ---
 const apiBase = "https://telta-comments-api.87kruk.workers.dev";
 ---
 
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
-    <title>Comment moderation · Telta's Blog</title>
-    <style>
+    <title>Comment Moderation · Telta's Blog</title>
+    <style is:global>
       :root {
+        --hue: 250;
+        --bg: oklch(0.96 0.008 var(--hue));
+        --surface: #ffffff;
+        --surface-subtle: oklch(0.975 0.006 var(--hue));
+        --surface-hover: oklch(0.94 0.014 var(--hue));
+        --border: oklch(0.89 0.012 var(--hue));
+        --border-strong: oklch(0.82 0.018 var(--hue));
+        --text: oklch(0.2 0.015 var(--hue));
+        --text-muted: oklch(0.48 0.015 var(--hue));
+        --accent: oklch(0.58 0.16 var(--hue));
+        --accent-hover: oklch(0.52 0.17 var(--hue));
+        --accent-soft: oklch(0.94 0.035 var(--hue));
+        --accent-text: oklch(0.45 0.15 var(--hue));
+        --success: #16a34a;
+        --success-hover: #15803d;
+        --success-soft: rgba(22, 163, 74, 0.12);
+        --success-text: #15803d;
+        --warning-soft: rgba(217, 119, 6, 0.12);
+        --warning-text: #b45309;
+        --danger: #dc2626;
+        --danger-soft: rgba(220, 38, 38, 0.1);
+        --danger-border: rgba(220, 38, 38, 0.28);
+        --danger-text: #b91c1c;
+        --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+        --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+        --radius: 14px;
+        --radius-sm: 9px;
         color-scheme: light dark;
-        font-family: system-ui, sans-serif;
       }
 
-      #admin-comments-page {
-        max-width: 900px;
-        margin: 0 auto;
-        padding: 32px 18px;
-        background: Canvas;
-        color: CanvasText;
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: oklch(0.16 0.014 var(--hue));
+          --surface: oklch(0.215 0.015 var(--hue));
+          --surface-subtle: oklch(0.185 0.014 var(--hue));
+          --surface-hover: oklch(0.265 0.02 var(--hue));
+          --border: oklch(0.3 0.018 var(--hue));
+          --border-strong: oklch(0.38 0.024 var(--hue));
+          --text: oklch(0.94 0.008 var(--hue));
+          --text-muted: oklch(0.68 0.015 var(--hue));
+          --accent: oklch(0.68 0.15 var(--hue));
+          --accent-hover: oklch(0.73 0.15 var(--hue));
+          --accent-soft: oklch(0.3 0.055 var(--hue));
+          --accent-text: oklch(0.84 0.1 var(--hue));
+          --success: #22c55e;
+          --success-hover: #16a34a;
+          --success-soft: rgba(34, 197, 94, 0.15);
+          --success-text: #4ade80;
+          --warning-soft: rgba(245, 158, 11, 0.16);
+          --warning-text: #fbbf24;
+          --danger: #ef4444;
+          --danger-soft: rgba(239, 68, 68, 0.14);
+          --danger-border: rgba(239, 68, 68, 0.32);
+          --danger-text: #f87171;
+          --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+          --shadow-md: 0 12px 28px -8px rgba(0, 0, 0, 0.45);
+        }
       }
 
-      input, textarea, select, button {
-        font: inherit;
-      }
-
-      input, textarea, select {
+      *,
+      *::before,
+      *::after {
         box-sizing: border-box;
-        padding: 10px 12px;
-        border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
-        border-radius: 9px;
-        background: Canvas;
-        color: CanvasText;
       }
 
-      button {
-        padding: 8px 13px;
-        border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
-        border-radius: 9px;
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Inter, sans-serif;
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .shell {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 28px 18px 64px;
+      }
+
+      /* Top bar */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+      }
+
+      .brand {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 1.4rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .brand p {
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--text-muted);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      /* Buttons */
+      button,
+      .btn-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.855rem;
+        font-weight: 500;
+        text-decoration: none;
         cursor: pointer;
-        background: color-mix(in srgb, CanvasText 8%, Canvas);
-        color: CanvasText;
+        user-select: none;
+        transition:
+          background 140ms ease,
+          border-color 140ms ease,
+          color 140ms ease,
+          transform 90ms ease,
+          box-shadow 140ms ease;
+      }
+
+      button:hover:not(:disabled),
+      .btn-link:hover {
+        background: var(--surface-hover);
+        border-color: var(--border-strong);
+      }
+
+      button:active:not(:disabled),
+      .btn-link:active {
+        transform: translateY(0.5px);
+      }
+
+      button:focus-visible,
+      .btn-link:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
       }
 
       button:disabled {
-        opacity: .5;
+        opacity: 0.55;
         cursor: wait;
       }
 
-      .primary {
-        background: #2563eb;
-        color: white;
-        border-color: #2563eb;
+      .btn-sm {
+        height: 32px;
+        padding: 0 12px;
+        font-size: 0.82rem;
       }
 
-      .danger {
-        color: #dc2626;
+      .btn-accent {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
       }
 
-      .trusted {
-        color: #16a34a;
+      .btn-accent:hover:not(:disabled) {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .btn-approve {
+        background: var(--success);
+        border-color: var(--success);
+        color: #fff;
+      }
+
+      .btn-approve:hover:not(:disabled) {
+        background: var(--success-hover);
+        border-color: var(--success-hover);
+      }
+
+      .btn-trust {
+        background: var(--accent-soft);
+        border-color: transparent;
+        color: var(--accent-text);
+      }
+
+      .btn-trust:hover:not(:disabled) {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+
+      .btn-subtle {
+        background: var(--surface-subtle);
+        border-color: var(--border);
+        color: var(--text);
+      }
+
+      .btn-danger-soft {
+        background: var(--danger-soft);
+        border-color: var(--danger-border);
+        color: var(--danger-text);
+      }
+
+      .btn-danger-soft:hover:not(:disabled) {
+        background: var(--danger);
+        border-color: var(--danger);
+        color: #fff;
+      }
+
+      .btn-danger-ghost {
+        background: transparent;
+        border-color: transparent;
+        color: var(--text-muted);
+      }
+
+      .btn-danger-ghost:hover:not(:disabled) {
+        background: var(--danger-soft);
+        border-color: var(--danger-border);
+        color: var(--danger-text);
+      }
+
+      .btn-icon svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+
+      /* Login */
+      .login-wrap {
+        max-width: 400px;
+        margin: 56px auto 0;
+      }
+
+      .login-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 28px;
+        box-shadow: var(--shadow-md);
+      }
+
+      .login-card h2 {
+        margin: 0 0 6px;
+        font-size: 1.15rem;
+        font-weight: 650;
+      }
+
+      .login-card .hint {
+        margin: 0 0 20px;
+        font-size: 0.875rem;
+        color: var(--text-muted);
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 16px;
+      }
+
+      .field label {
+        font-size: 0.82rem;
+        font-weight: 550;
+        color: var(--text-muted);
+      }
+
+      .field input {
+        width: 100%;
+        height: 40px;
+        padding: 0 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--text);
+        font: inherit;
+        transition: border-color 140ms ease, background 140ms ease;
+      }
+
+      .field input:hover {
+        border-color: var(--border-strong);
+      }
+
+      .login-submit {
+        width: 100%;
+        height: 40px;
+        font-size: 0.92rem;
+      }
+
+      .login-error {
+        margin: 12px 0 0;
+        padding: 9px 12px;
+        border-radius: var(--radius-sm);
+        background: var(--danger-soft);
+        border: 1px solid var(--danger-border);
+        color: var(--danger-text);
+        font-size: 0.84rem;
+      }
+
+      /* Toolbar & Tabs */
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+
+      .tabs {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-sm);
+      }
+
+      .tab {
+        height: 32px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 0.855rem;
+        font-weight: 550;
+      }
+
+      .tab:hover:not(:disabled) {
+        background: var(--surface-hover);
+        color: var(--text);
+      }
+
+      .tab[aria-selected="true"] {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .tab[aria-selected="true"]:hover:not(:disabled) {
+        background: var(--accent-hover);
+        color: #fff;
+      }
+
+      .tab-count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 18px;
+        padding: 0 6px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 600;
+        background: rgba(255, 255, 255, 0.22);
+        color: inherit;
+      }
+
+      .status-banner {
+        margin: 0 0 16px;
+        padding: 10px 14px;
+        border-radius: var(--radius-sm);
+        font-size: 0.86rem;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text-muted);
+      }
+
+      .status-banner.is-success {
+        background: var(--success-soft);
+        border-color: transparent;
+        color: var(--success-text);
+      }
+
+      .status-banner.is-error {
+        background: var(--danger-soft);
+        border-color: var(--danger-border);
+        color: var(--danger-text);
+      }
+
+      /* Comment cards */
+      .comment-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
       }
 
       .card {
-        border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
-        border-radius: 12px;
-        padding: 16px;
-        margin: 14px 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
+        transition: border-color 140ms ease, box-shadow 140ms ease;
       }
 
-      .muted {
-        opacity: .65;
-        font-size: .9rem;
+      .card:hover {
+        border-color: var(--border-strong);
       }
 
-      .row {
+      .card-main {
+        padding: 18px 20px 16px;
+      }
+
+      .card-head {
         display: flex;
-        gap: 9px;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
         flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+
+      .author-block {
+        display: flex;
         align-items: center;
+        gap: 10px;
+        min-width: 0;
       }
 
-      .row > * {
-        width: auto;
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent-text);
+        font-weight: 700;
+        font-size: 0.88rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        text-transform: uppercase;
       }
 
-      #comments {
+      .author-info {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .author-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .author-name {
+        font-weight: 650;
+        font-size: 0.96rem;
+        color: var(--text);
+      }
+
+      .meta-line {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .badges {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 24px;
+        padding: 0 9px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+
+      .badge-pending {
+        background: var(--warning-soft);
+        color: var(--warning-text);
+      }
+
+      .badge-approved {
+        background: var(--success-soft);
+        color: var(--success-text);
+      }
+
+      .badge-rejected {
+        background: var(--danger-soft);
+        color: var(--danger-text);
+      }
+
+      .badge-trusted {
+        background: var(--accent-soft);
+        color: var(--accent-text);
+      }
+
+      .post-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: var(--surface-subtle);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        font-size: 0.77rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        text-decoration: none;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        transition: color 120ms ease, border-color 120ms ease;
+      }
+
+      .post-link:hover {
+        color: var(--accent-text);
+        border-color: var(--accent);
+      }
+
+      .comment-body {
+        margin: 0;
+        font-size: 0.94rem;
+        line-height: 1.6;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
+        color: var(--text);
+      }
+
+      .comment-email {
+        margin: 10px 0 0;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
+
+      .card-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 11px 20px;
+        background: var(--surface-subtle);
+        border-top: 1px solid var(--border);
+      }
+
+      .spacer {
+        margin-left: auto;
+      }
+
+      /* Empty state */
+      .empty {
+        text-align: center;
+        padding: 48px 20px;
+        border-radius: var(--radius);
+        border: 1px dashed var(--border-strong);
+        background: var(--surface);
+        color: var(--text-muted);
+      }
+
+      .empty strong {
+        display: block;
+        color: var(--text);
+        font-size: 0.98rem;
+        margin-bottom: 4px;
       }
 
       [hidden] {
         display: none !important;
       }
+
+      @media (max-width: 560px) {
+        .shell {
+          padding: 18px 12px 48px;
+        }
+        .card-main {
+          padding: 14px 14px 12px;
+        }
+        .card-actions {
+          padding: 10px 14px;
+        }
+        .spacer {
+          margin-left: 0;
+        }
+      }
     </style>
   </head>
 
-  <body id="admin-comments-page">
-    <h1>Comment moderation</h1>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <h1>Comment Moderation</h1>
+          <p>Telta's Blog · Private moderation queue</p>
+        </div>
+        <div class="topbar-actions">
+          <a class="btn-link btn-sm" href="/">← Blog</a>
+          <button
+            id="refresh"
+            type="button"
+            class="btn-sm btn-icon"
+            hidden
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            Refresh
+          </button>
+          <button id="logout" type="button" class="btn-sm" hidden>
+            Log out
+          </button>
+        </div>
+      </header>
 
-    <p class="muted">
-      Private moderation page for Telta's Blog.
-      Only approved comments are visible publicly.
-    </p>
+      <section id="login" class="login-wrap">
+        <div class="login-card">
+          <h2>Administrator login</h2>
+          <p class="hint">Sign in to review, approve, and manage comments.</p>
 
-    <section id="login" class="card">
-      <h2>Administrator login</h2>
+          <form id="login-form">
+            <div class="field">
+              <label for="admin-password">Password</label>
+              <input
+                id="admin-password"
+                type="password"
+                name="password"
+                required
+                autocomplete="current-password"
+                placeholder="Enter admin password"
+              />
+            </div>
 
-      <form id="login-form">
-        <label>
-          Password<br />
-          <input
-            type="password"
-            name="password"
-            required
-            autocomplete="current-password"
-          />
-        </label>
+            <button class="btn-accent login-submit" type="submit">
+              Sign in
+            </button>
 
-        <p>
-          <button class="primary" type="submit">Log in</button>
-        </p>
-      </form>
-    </section>
+            <p id="login-error" class="login-error" role="alert" hidden></p>
+          </form>
+        </div>
+      </section>
 
-    <section id="panel" hidden>
-      <div class="row">
-        <label>
-          Show
-          <select id="status">
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-          </select>
-        </label>
+      <section id="panel" hidden>
+        <div class="toolbar">
+          <div class="tabs" role="tablist" aria-label="Comment status">
+            <button
+              type="button"
+              class="tab"
+              role="tab"
+              data-status="pending"
+              aria-selected="true"
+            >
+              Pending
+            </button>
+            <button
+              type="button"
+              class="tab"
+              role="tab"
+              data-status="approved"
+              aria-selected="false"
+            >
+              Approved
+            </button>
+            <button
+              type="button"
+              class="tab"
+              role="tab"
+              data-status="rejected"
+              aria-selected="false"
+            >
+              Rejected
+            </button>
+          </div>
+        </div>
 
-        <button id="refresh" type="button">Refresh</button>
-        <button id="logout" type="button">Log out</button>
-      </div>
-
-      <p id="message" class="muted" role="status"></p>
-      <div id="comments"></div>
-    </section>
+        <p id="message" class="status-banner" role="status" hidden></p>
+        <div id="comments" class="comment-list"></div>
+      </section>
+    </div>
 
     <script define:vars={{ apiBase }}>
       const login = document.getElementById("login");
       const panel = document.getElementById("panel");
       const message = document.getElementById("message");
+      const loginError = document.getElementById("login-error");
       const container = document.getElementById("comments");
-      const statusSelect = document.getElementById("status");
+      const refreshBtn = document.getElementById("refresh");
+      const logoutBtn = document.getElementById("logout");
+      const tabs = Array.from(document.querySelectorAll(".tab"));
 
+      let currentStatus = "pending";
       let token =
         sessionStorage.getItem("telta-comments-admin-token") || "";
 
@@ -160,93 +738,174 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
         "Content-Type": "application/json",
       });
 
-      const node = (tag, text, cls = "") => {
+      const node = (tag, text = "", cls = "") => {
         const element = document.createElement(tag);
-        element.textContent = text;
-        element.className = cls;
+        if (text) element.textContent = text;
+        if (cls) element.className = cls;
         return element;
       };
+
+      function setBanner(text, kind = "") {
+        if (!text) {
+          message.hidden = true;
+          message.textContent = "";
+          message.className = "status-banner";
+          return;
+        }
+        message.hidden = false;
+        message.textContent = text;
+        message.className = `status-banner${kind ? ` is-${kind}` : ""}`;
+      }
+
+      function updateActiveTab(count = null) {
+        for (const tab of tabs) {
+          const active = tab.dataset.status === currentStatus;
+          tab.setAttribute("aria-selected", String(active));
+          const existing = tab.querySelector(".tab-count");
+          if (existing) existing.remove();
+          if (active && count !== null) {
+            tab.append(node("span", String(count), "tab-count"));
+          }
+        }
+      }
 
       function showPanel() {
         login.hidden = true;
         panel.hidden = false;
+        refreshBtn.hidden = false;
+        logoutBtn.hidden = false;
+        loginError.hidden = true;
         load();
       }
 
       function action(label, callback, cls = "") {
-        const button = node("button", label, cls);
+        const button = node("button", label, `btn-sm ${cls}`.trim());
         button.type = "button";
-        button.addEventListener("click", callback);
+        button.addEventListener("click", async () => {
+          const card = button.closest(".card");
+          const buttons = card
+            ? Array.from(card.querySelectorAll("button"))
+            : [button];
+          for (const b of buttons) b.disabled = true;
+          try {
+            await callback();
+          } finally {
+            for (const b of buttons) b.disabled = false;
+          }
+        });
         return button;
       }
 
-      async function load() {
-        message.textContent = "Loading\u2026";
+      async function load(preserveBanner = false) {
+        refreshBtn.disabled = true;
+        if (!preserveBanner) {
+          setBanner(`Loading ${currentStatus} comments…`);
+        }
+        updateActiveTab(null);
         container.replaceChildren();
 
         try {
           const response = await fetch(
-            `${apiBase}/admin/comments?status=${statusSelect.value}`,
+            `${apiBase}/admin/comments?status=${currentStatus}`,
             { headers: headers() }
           );
 
           const data = await response.json();
 
           if (response.status === 401) {
-            logout();
-            throw new Error("Session expired. Please log in again.");
+            logout("Session expired. Please sign in again.");
+            return;
           }
 
           if (!response.ok) {
             throw new Error(data.error || "Could not load comments.");
           }
 
-          message.textContent =
-            `${data.comments.length} ${statusSelect.value} comment(s)`;
+          const comments = data.comments || [];
+          updateActiveTab(comments.length);
 
-          if (!data.comments.length) {
-            container.append(
-              node("p", "Nothing here yet.", "muted")
+          if (!preserveBanner) {
+            setBanner("");
+          }
+
+          if (!comments.length) {
+            const empty = node("div", "", "empty");
+            empty.append(
+              node("strong", `No ${currentStatus} comments`),
+              node(
+                "span",
+                currentStatus === "pending"
+                  ? "You are all caught up."
+                  : `Nothing in ${currentStatus} yet.`
+              )
             );
+            container.append(empty);
             return;
           }
 
-          for (const comment of data.comments) {
+          for (const comment of comments) {
             const card = node("article", "", "card");
+            const main = node("div", "", "card-main");
 
-            card.append(
-              node(
-                "strong",
-                `${comment.nickname} \u00b7 ${comment.post_slug}`
-              )
-            );
+            const head = node("div", "", "card-head");
+            const authorBlock = node("div", "", "author-block");
 
-            card.append(
-              node(
-                "p",
-                `${new Date(comment.created_at * 1000).toLocaleString()} \u00b7 ID ${comment.id}${comment.parent_id ? ` \u00b7 Reply to #${comment.parent_id}` : ""}`,
-                "muted"
-              )
-            );
+            const initial = (comment.nickname || "?").trim().charAt(0) || "?";
+            authorBlock.append(node("div", initial, "avatar"));
 
-            card.append(
-              node("p", comment.content)
+            const authorInfo = node("div", "", "author-info");
+            const authorRow = node("div", "", "author-row");
+            authorRow.append(node("span", comment.nickname, "author-name"));
+
+            const postLink = node("a", comment.post_slug, "post-link");
+            postLink.href = `/${comment.post_slug.replace(/^\/+|\/+$/g, "")}/`;
+            postLink.target = "_blank";
+            postLink.rel = "noopener noreferrer";
+            authorRow.append(postLink);
+
+            const metaParts = [
+              new Date(comment.created_at * 1000).toLocaleString(),
+              `#${comment.id}`,
+            ];
+            if (comment.parent_id) {
+              metaParts.push(`Reply to #${comment.parent_id}`);
+            }
+
+            authorInfo.append(
+              authorRow,
+              node("div", metaParts.join(" · "), "meta-line")
             );
+            authorBlock.append(authorInfo);
+
+            const badges = node("div", "", "badges");
+            badges.append(
+              node("span", comment.status, `badge badge-${comment.status}`)
+            );
+            if (comment.commenter_id && comment.trusted) {
+              badges.append(node("span", "✓ Trusted", "badge badge-trusted"));
+            }
+
+            head.append(authorBlock, badges);
+            main.append(head);
+
+            main.append(node("p", comment.content, "comment-body"));
 
             if (comment.email) {
-              card.append(
-                node("p", `Email: ${comment.email}`, "muted")
+              main.append(
+                node("p", `Email: ${comment.email}`, "comment-email")
               );
             }
 
-            const actions = node("div", "", "row");
+            card.append(main);
+
+            const actions = node("div", "", "card-actions");
 
             if (comment.status !== "approved") {
               actions.append(
                 action(
                   "Approve",
                   () => update(comment.id, "approved"),
-                  "primary"
+                  "btn-approve"
                 )
               );
             }
@@ -255,7 +914,8 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
               actions.append(
                 action(
                   "Reject",
-                  () => update(comment.id, "rejected")
+                  () => update(comment.id, "rejected"),
+                  "btn-subtle"
                 )
               );
             }
@@ -264,25 +924,18 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
               actions.append(
                 action(
                   "Return to pending",
-                  () => update(comment.id, "pending")
+                  () => update(comment.id, "pending"),
+                  "btn-subtle"
                 )
               );
             }
 
             if (comment.commenter_id && comment.trusted) {
-              card.append(
-                node(
-                  "p",
-                  "\u2713 Trusted commenter \u00b7 Future comments are automatically approved.",
-                  "muted trusted"
-                )
-              );
-
               actions.append(
                 action(
                   "Revoke trust",
                   () => changeTrust(comment.commenter_id, "DELETE"),
-                  "danger"
+                  "btn-danger-soft"
                 )
               );
             } else if (
@@ -292,29 +945,31 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
               actions.append(
                 action(
                   "Trust commenter",
-                  () => changeTrust(
-                    comment.commenter_id,
-                    "POST",
-                    comment.nickname
-                  ),
-                  "primary"
+                  () =>
+                    changeTrust(
+                      comment.commenter_id,
+                      "POST",
+                      comment.nickname
+                    ),
+                  "btn-trust"
                 )
               );
             }
 
-            actions.append(
-              action(
-                "Delete",
-                () => remove(comment.id),
-                "danger"
-              )
+            const deleteBtn = action(
+              "Delete",
+              () => remove(comment.id),
+              "btn-danger-ghost spacer"
             );
+            actions.append(deleteBtn);
 
             card.append(actions);
             container.append(card);
           }
         } catch (error) {
-          message.textContent = error.message;
+          setBanner(error.message, "error");
+        } finally {
+          refreshBtn.disabled = false;
         }
       }
 
@@ -335,9 +990,10 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
             throw new Error(data.error || "Update failed.");
           }
 
-          await load();
+          setBanner(`Comment #${id} marked as ${status}.`, "success");
+          await load(true);
         } catch (error) {
-          message.textContent = error.message;
+          setBanner(error.message, "error");
         }
       }
 
@@ -362,14 +1018,16 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
             );
           }
 
-          message.textContent =
+          setBanner(
             method === "POST"
               ? "Commenter trusted. Future comments will be auto-approved."
-              : "Trust revoked. Future comments will require moderation.";
+              : "Trust revoked. Future comments will require moderation.",
+            "success"
+          );
 
-          await load();
+          await load(true);
         } catch (error) {
-          message.textContent = error.message;
+          setBanner(error.message, "error");
         }
       }
 
@@ -393,18 +1051,28 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
             throw new Error(data.error || "Delete failed.");
           }
 
-          await load();
+          setBanner(`Comment #${id} permanently deleted.`, "success");
+          await load(true);
         } catch (error) {
-          message.textContent = error.message;
+          setBanner(error.message, "error");
         }
       }
 
-      function logout() {
+      function logout(reason = "") {
         token = "";
         sessionStorage.removeItem("telta-comments-admin-token");
         panel.hidden = true;
+        refreshBtn.hidden = true;
+        logoutBtn.hidden = true;
         login.hidden = false;
         container.replaceChildren();
+        setBanner("");
+        if (reason) {
+          loginError.textContent = reason;
+          loginError.hidden = false;
+        } else {
+          loginError.hidden = true;
+        }
       }
 
       document.getElementById("login-form").addEventListener(
@@ -417,7 +1085,7 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
           const button = form.querySelector("button");
 
           button.disabled = true;
-          message.textContent = "";
+          loginError.hidden = true;
 
           try {
             const response = await fetch(`${apiBase}/admin/login`, {
@@ -433,26 +1101,29 @@ const apiBase = "https://telta-comments-api.87kruk.workers.dev";
             }
 
             token = data.token;
-
-            sessionStorage.setItem(
-              "telta-comments-admin-token",
-              token
-            );
+            sessionStorage.setItem("telta-comments-admin-token", token);
 
             form.reset();
             showPanel();
           } catch (error) {
-            message.textContent = error.message;
-            alert(error.message);
+            loginError.textContent = error.message;
+            loginError.hidden = false;
           } finally {
             button.disabled = false;
           }
         }
       );
 
-      document.getElementById("refresh").addEventListener("click", load);
-      document.getElementById("logout").addEventListener("click", logout);
-      statusSelect.addEventListener("change", load);
+      for (const tab of tabs) {
+        tab.addEventListener("click", () => {
+          if (currentStatus === tab.dataset.status) return;
+          currentStatus = tab.dataset.status;
+          load();
+        });
+      }
+
+      refreshBtn.addEventListener("click", () => load());
+      logoutBtn.addEventListener("click", () => logout());
 
       if (token) {
         showPanel();
