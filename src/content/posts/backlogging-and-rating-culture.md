@@ -5,7 +5,7 @@ description: "Author's shameless intellectual masturbation is inside. Do not ope
 image: ""
 tags: []
 category: "Other"
-draft: true
+draft: false
 lang: ""
 ---
 I always liked to rate things. Numerical ratings, I mean. At first, I, same as 99% of other people, didn't care much and used to hand out 10/10 right and left, whilist rarely giving anything lower than a 5 or even a 7. Then, over the years, I've watched more and more anime, read new things, eventually acquired ego and critical opinion, and I've come to conclusion that I need to use the whole rating scale without only resorting to 7-10 /10. I noticed that /10 is imprefect scale, therefore I begun to use decimal points — I really needed to demonstrate that *this one specific work* is 0.1 point better than *other work* I like. That's also the point where I also started actively maintaining various lists like vndb, mydramalist etc. etc...
