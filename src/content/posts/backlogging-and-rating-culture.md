@@ -1,7 +1,7 @@
 ---
 title: "The rating culture"
 published: 2026-12-08
-description: "Author's shameless intellectual masturbation is inside. Do not open."
+description: ""
 image: ""
 tags: []
 category: "Other"
